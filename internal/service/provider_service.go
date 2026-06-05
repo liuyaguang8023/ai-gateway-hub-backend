@@ -69,6 +69,54 @@ func (s *ProviderService) Toggle(tenantID, id string, enabled bool) error {
 	return s.repo.Toggle(id, enabled)
 }
 
+type CreateProviderRequest struct {
+	Name    string   `json:"name" binding:"required"`
+	Vendor  string   `json:"vendor" binding:"required"`
+	Type    string   `json:"type"`
+	Endpoint string  `json:"endpoint" binding:"required"`
+	ApiKey  string   `json:"apiKey"`
+	Models  []string `json:"models"`
+}
+
+func (s *ProviderService) Create(tenantID string, req CreateProviderRequest) (*model.Provider, error) {
+	var encryptedKey *string
+	if req.ApiKey != "" {
+		enc, err := crypto.Encrypt(req.ApiKey, s.cfg.Auth.EncryptionKey)
+		if err != nil {
+			return nil, apperror.InternalError("API Key 加密失败")
+		}
+		encryptedKey = &enc
+	}
+
+	providerType := req.Type
+	if providerType == "" {
+		providerType = req.Vendor
+	}
+
+	models := req.Models
+	if len(models) == 0 {
+		models = []string{}
+	}
+
+	p := &model.Provider{
+		TenantID:        tenantID,
+		Name:            req.Name,
+		Type:            providerType,
+		Vendor:          req.Vendor,
+		Endpoint:        req.Endpoint,
+		APIKeyEncrypted: encryptedKey,
+		APIKeyConfigured: req.ApiKey != "",
+		ProxyEnabled:    false,
+		Status:          string(model.StatusOnline),
+		Models:          models,
+	}
+
+	if err := s.repo.Create(p); err != nil {
+		return nil, apperror.InternalError("创建 Provider 失败")
+	}
+	return p, nil
+}
+
 func (s *ProviderService) GetHealth(tenantID string) ([]model.ProviderHealth, error) {
 	providers, err := s.repo.ListByTenant(tenantID)
 	if err != nil {

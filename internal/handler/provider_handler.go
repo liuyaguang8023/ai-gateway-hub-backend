@@ -29,6 +29,28 @@ func (h *ProviderHandler) List(c *gin.Context) {
 	response.Success(c, providers)
 }
 
+func (h *ProviderHandler) Create(c *gin.Context) {
+	tenantID, _ := middleware.GetTenantID(c)
+
+	var req service.CreateProviderRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, 400, "VALIDATION_ERROR", "请提供 Provider 名称、供应商和接入点")
+		return
+	}
+
+	provider, err := h.svc.Create(tenantID, req)
+	if err != nil {
+		if appErr, ok := err.(*apperror.AppError); ok {
+			response.Error(c, appErr.StatusCode, appErr.Code, appErr.Message)
+			return
+		}
+		response.Error(c, 500, "INTERNAL_ERROR", "创建 Provider 失败")
+		return
+	}
+
+	response.Created(c, provider)
+}
+
 func (h *ProviderHandler) Get(c *gin.Context) {
 	tenantID, _ := middleware.GetTenantID(c)
 	provider, err := h.svc.Get(tenantID, c.Param("id"))

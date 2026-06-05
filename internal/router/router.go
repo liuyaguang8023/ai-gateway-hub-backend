@@ -92,6 +92,7 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 		providers := api.Group("/providers")
 		{
 			providers.GET("", providerH.List)
+			providers.POST("", middleware.RequireManager, providerH.Create)
 			providers.GET("/:id", providerH.Get)
 			providers.PUT("/:id", middleware.RequireManager, providerH.Update)
 			providers.PATCH("/:id/toggle", middleware.RequireManager, providerH.Toggle)
