@@ -25,3 +25,43 @@ func (s *ModelService) Get(id string) (*model.ModelDef, error) {
 	}
 	return m, nil
 }
+
+type UpdateModelRequest struct {
+	Status        string  `json:"status"`
+	ContextWindow string  `json:"contextWindow"`
+	ModelType     string  `json:"modelType"`
+	PricingInput  float64 `json:"pricingInput"`
+	PricingOutput float64 `json:"pricingOutput"`
+	TodayCalls    int     `json:"todayCalls"`
+	AvgLatencyMs  *int    `json:"avgLatencyMs"`
+}
+
+func (s *ModelService) Update(id string, req UpdateModelRequest) (*model.ModelDef, error) {
+	m, err := s.repo.FindByID(id)
+	if err != nil {
+		return nil, apperror.NotFoundError("模型")
+	}
+
+	if req.Status != "" {
+		m.Status = req.Status
+	}
+	if req.ContextWindow != "" {
+		m.ContextWindow = req.ContextWindow
+	}
+	if req.ModelType != "" {
+		m.ModelType = req.ModelType
+	}
+	if req.PricingInput > 0 {
+		m.PricingInput = req.PricingInput
+	}
+	if req.PricingOutput > 0 {
+		m.PricingOutput = req.PricingOutput
+	}
+	m.TodayCalls = req.TodayCalls
+	m.AvgLatencyMs = req.AvgLatencyMs
+
+	if err := s.repo.Update(id, m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}

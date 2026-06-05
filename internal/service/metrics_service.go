@@ -6,23 +6,26 @@ import (
 
 	"github.com/ai-gateway-hub/backend/internal/config"
 	"github.com/ai-gateway-hub/backend/internal/model"
+	"github.com/ai-gateway-hub/backend/internal/repository"
 )
 
 type MetricsService struct {
-	mu       sync.RWMutex
-	snapshot model.MetricsSnapshot
-	cfg      *config.Config
+	mu          sync.RWMutex
+	snapshot    model.MetricsSnapshot
+	cfg         *config.Config
+	callLogRepo *repository.CallLogRepo
 }
 
-func NewMetricsService(cfg *config.Config) *MetricsService {
+func NewMetricsService(cfg *config.Config, callLogRepo *repository.CallLogRepo) *MetricsService {
 	return &MetricsService{
-		cfg: cfg,
+		cfg:         cfg,
+		callLogRepo: callLogRepo,
 		snapshot: model.MetricsSnapshot{
-			P99Latency:      47,
-			ErrorRate:       0.12,
-			CallsPerMinute:  1200,
-			TokensPerMinute: 3500000,
-			ActiveProviders: 6,
+			P99Latency:      0,
+			ErrorRate:       0,
+			CallsPerMinute:  0,
+			TokensPerMinute: 0,
+			ActiveProviders: 0,
 		},
 	}
 }
@@ -48,6 +51,20 @@ func (s *MetricsService) GetRealTimeMetrics() *model.RealTimeMetrics {
 			ActiveProviders: snapshot.ActiveProviders,
 		},
 	}
+}
+
+// RefreshFromDB updates the snapshot from real database queries.
+func (s *MetricsService) RefreshFromDB(tenantID string) {
+	if s.callLogRepo == nil {
+		return
+	}
+	snap, err := s.callLogRepo.GetMetricsSnapshot(tenantID)
+	if err != nil {
+		return
+	}
+	s.mu.Lock()
+	s.snapshot = *snap
+	s.mu.Unlock()
 }
 
 func (s *MetricsService) RecordCall(latencyMs int, isError bool, tokens int) {

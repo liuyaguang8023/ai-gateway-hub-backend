@@ -84,3 +84,9 @@ func (r *ApiKeyRepo) Rotate(id, newKeyHash, newKeyPrefix string) error {
 	_, err := r.db.Exec("UPDATE api_keys SET key_hash = ?, key_prefix = ? WHERE id = ?", newKeyHash, newKeyPrefix, id)
 	return err
 }
+
+func (r *ApiKeyRepo) Renew(id, newKeyHash, newKeyPrefix, expiresAt string) error {
+	_, err := r.db.Exec("UPDATE api_keys SET key_hash = ?, key_prefix = ?, expires_at = ?, status = 'active' WHERE id = ?",
+		newKeyHash, newKeyPrefix, expiresAt, id)
+	return err
+}

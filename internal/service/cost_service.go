@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/ai-gateway-hub/backend/internal/model"
+	"github.com/ai-gateway-hub/backend/internal/pkg/apperror"
 	"github.com/ai-gateway-hub/backend/internal/repository"
 )
 
@@ -62,14 +63,11 @@ func (s *CostService) GetDeptCosts(tenantID string) ([]model.DeptCostItem, error
 }
 
 func (s *CostService) GetTrends(tenantID string) ([]model.TrendDataPoint, error) {
-	// Return monthly cost trends (Jan-Jul)
-	months := []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月"}
-	values := []int{6000, 8000, 10000, 9000, 12000, 14000, 12580}
-	trends := make([]model.TrendDataPoint, len(months))
-	for i, m := range months {
-		trends[i] = model.TrendDataPoint{Label: m, Value: values[i]}
+	trends, err := s.callLogRepo.GetMonthlyCostTrends(tenantID, 7)
+	if err != nil {
+		return nil, err
 	}
-	_ = tenantID
+	// If no data yet, return empty instead of hardcoded values
 	return trends, nil
 }
 
@@ -79,8 +77,43 @@ func (s *CostService) GetBudgets(tenantID string) ([]model.Budget, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(budgets) == 0 {
-		return budgets, nil
-	}
 	return budgets, nil
+}
+
+type CreateBudgetRequest struct {
+	Department string  `json:"department" binding:"required"`
+	Amount     float64 `json:"amount" binding:"required,min=0"`
+}
+
+func (s *CostService) CreateBudget(tenantID string, req CreateBudgetRequest) (*model.Budget, error) {
+	b := &model.Budget{
+		TenantID:   tenantID,
+		Department: req.Department,
+		Amount:     req.Amount,
+		Period:     time.Now().Format("2006-01"),
+	}
+	if err := s.budgetRepo.Create(b); err != nil {
+		return nil, err
+	}
+	return b, nil
+}
+
+func (s *CostService) UpdateBudget(tenantID, id string, amount float64) (*model.Budget, error) {
+	b, err := s.budgetRepo.FindByID(id, tenantID)
+	if err != nil {
+		return nil, &apperror.AppError{StatusCode: 404, Code: "NOT_FOUND", Message: "预算记录不存在"}
+	}
+	b.Amount = amount
+	if err := s.budgetRepo.Update(id, tenantID, amount); err != nil {
+		return nil, err
+	}
+	return b, nil
+}
+
+func (s *CostService) DeleteBudget(tenantID, id string) error {
+	_, err := s.budgetRepo.FindByID(id, tenantID)
+	if err != nil {
+		return &apperror.AppError{StatusCode: 404, Code: "NOT_FOUND", Message: "预算记录不存在"}
+	}
+	return s.budgetRepo.Delete(id, tenantID)
 }

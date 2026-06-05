@@ -62,3 +62,18 @@ func (r *ModelRepo) CountByTenant(tenantID string) (int, error) {
 	err := r.db.Get(&count, "SELECT COUNT(*) FROM models m JOIN providers p ON m.provider_id = p.id WHERE p.tenant_id = ?", tenantID)
 	return count, err
 }
+
+// Update updates model fields that are safe to change: status, context_window, model_type,
+// pricing_input, pricing_output, today_calls, avg_latency_ms.
+func (r *ModelRepo) Update(id string, m *model.ModelDef) error {
+	_, err := r.db.Exec(`
+		UPDATE models SET status=?, context_window=?, model_type=?,
+		pricing_input=?, pricing_output=?, today_calls=?, avg_latency_ms=?,
+		updated_at=datetime('now')
+		WHERE id=?`,
+		m.Status, m.ContextWindow, m.ModelType,
+		m.PricingInput, m.PricingOutput, m.TodayCalls, m.AvgLatencyMs,
+		id,
+	)
+	return err
+}

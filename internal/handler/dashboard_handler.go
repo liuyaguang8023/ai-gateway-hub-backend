@@ -43,6 +43,8 @@ func (h *DashboardHandler) Overview(c *gin.Context) {
 }
 
 func (h *DashboardHandler) Metrics(c *gin.Context) {
+	tenantID, _ := middleware.GetTenantID(c)
+	h.metricsSvc.RefreshFromDB(tenantID)
 	metrics := h.metricsSvc.GetSnapshot()
 	response.Success(c, metrics)
 }

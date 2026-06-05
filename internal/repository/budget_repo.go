@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
 
 	"github.com/ai-gateway-hub/backend/internal/model"
@@ -32,4 +33,30 @@ func (r *BudgetRepo) GetMonthlyBudget(tenantID string) (float64, error) {
 	var total float64
 	err := r.db.Get(&total, "SELECT COALESCE(SUM(amount), 0) FROM budgets WHERE tenant_id = ? AND period = strftime('%Y-%m','now')", tenantID)
 	return total, err
+}
+
+func (r *BudgetRepo) FindByID(id, tenantID string) (*model.Budget, error) {
+	var b model.Budget
+	err := r.db.Get(&b, "SELECT * FROM budgets WHERE id = ? AND tenant_id = ?", id, tenantID)
+	if err != nil { return nil, err }
+	return &b, nil
+}
+
+func (r *BudgetRepo) Create(b *model.Budget) error {
+	if b.ID == "" { b.ID = uuid.New().String() }
+	_, err := r.db.Exec(
+		"INSERT INTO budgets (id, tenant_id, department, amount, period) VALUES (?,?,?,?,?)",
+		b.ID, b.TenantID, b.Department, b.Amount, b.Period,
+	)
+	return err
+}
+
+func (r *BudgetRepo) Update(id, tenantID string, amount float64) error {
+	_, err := r.db.Exec("UPDATE budgets SET amount = ? WHERE id = ? AND tenant_id = ?", amount, id, tenantID)
+	return err
+}
+
+func (r *BudgetRepo) Delete(id, tenantID string) error {
+	_, err := r.db.Exec("DELETE FROM budgets WHERE id = ? AND tenant_id = ?", id, tenantID)
+	return err
 }

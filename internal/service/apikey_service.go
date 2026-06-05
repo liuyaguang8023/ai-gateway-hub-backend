@@ -125,6 +125,40 @@ func (s *ApiKeyService) Rotate(tenantID, id string) (*model.ApiKey, error) {
 	return &model.ApiKey{FullKey: newFullKey, KeyPreview: newKeyPreview}, nil
 }
 
+// Renew extends the expiry of an expired key by 1 year.
+func (s *ApiKeyService) Renew(tenantID, id string) (*model.ApiKey, error) {
+	keys, err := s.repo.ListByTenant(tenantID)
+	if err != nil {
+		return nil, err
+	}
+	found := false
+	var target *model.ApiKey
+	for i, k := range keys {
+		if k.ID == id {
+			found = true
+			target = &keys[i]
+			break
+		}
+	}
+	if !found {
+		return nil, apperror.NotFoundError("API Key")
+	}
+	if target.Status != string(model.KeyStatusExpired) {
+		return nil, &apperror.AppError{StatusCode: 400, Code: "INVALID_STATE", Message: "只有已过期的 Key 才能续期"}
+	}
+
+	newExpiry := time.Now().AddDate(1, 0, 0).Format("2006-01-02")
+	newFullKey := crypto.GenerateAPIKey(s.cfg.Auth.APIKeyPrefix)
+	newKeyHash := crypto.HashAPIKey(newFullKey)
+	newKeyPreview := crypto.ExtractKeyPrefix(newFullKey)
+
+	if err := s.repo.Renew(id, newKeyHash, newKeyPreview, newExpiry); err != nil {
+		return nil, apperror.InternalError("续期 API Key 失败")
+	}
+
+	return &model.ApiKey{ID: id, FullKey: newFullKey, KeyPreview: newKeyPreview, Status: string(model.KeyStatusActive), ExpiresAt: &newExpiry}, nil
+}
+
 func (s *ApiKeyService) ValidateKey(keyStr string) (*model.ApiKey, error) {
 	keyHash := crypto.HashAPIKey(keyStr)
 	key, err := s.repo.FindByHash(keyHash)

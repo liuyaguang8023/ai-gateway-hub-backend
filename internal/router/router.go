@@ -34,8 +34,8 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 	apiKeySvc := service.NewApiKeyService(apiKeyRepo, cfg)
 	costSvc := service.NewCostService(callLogRepo, budgetRepo)
 	auditSvc := service.NewAuditService(auditLogRepo)
-	metricsSvc := service.NewMetricsService(cfg)
-	dashboardSvc := service.NewDashboardService(providerRepo, modelRepo, callLogRepo, costSvc, metricsSvc)
+	metricsSvc := service.NewMetricsService(cfg, callLogRepo)
+	dashboardSvc := service.NewDashboardService(providerRepo, modelRepo, callLogRepo, auditLogRepo, userRepo, costSvc, metricsSvc)
 	routingSvc := service.NewRoutingService(routingRuleRepo)
 	settingSvc := service.NewSettingService(settingRepo)
 
@@ -63,6 +63,7 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 		auth.POST("/register", authH.Register)
 		auth.POST("/login", authH.Login)
 		auth.GET("/me", middleware.JWTAuth(), authH.Me)
+		auth.PUT("/password", middleware.JWTAuth(), authH.ChangePassword)
 	}
 
 	// Proxy routes (API Key auth)
@@ -101,6 +102,7 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 		{
 			models.GET("", modelH.List)
 			models.GET("/:id", modelH.Get)
+			models.PUT("/:id", middleware.RequireManager, modelH.Update)
 		}
 
 		// Cost Center
@@ -111,6 +113,9 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 			cost.GET("/dept-costs", costH.DeptCosts)
 			cost.GET("/trends", costH.Trends)
 			cost.GET("/budgets", costH.Budgets)
+			cost.POST("/budgets", middleware.RequireManager, costH.CreateBudget)
+			cost.PUT("/budgets/:id", middleware.RequireManager, costH.UpdateBudget)
+			cost.DELETE("/budgets/:id", middleware.RequireManager, costH.DeleteBudget)
 		}
 
 		// API Keys
@@ -119,6 +124,7 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 			apiKeys.GET("", apiKeyH.List)
 			apiKeys.POST("", middleware.RequireDeveloper, apiKeyH.Create)
 			apiKeys.POST("/:id/rotate", middleware.RequireDeveloper, apiKeyH.Rotate)
+			apiKeys.POST("/:id/renew", middleware.RequireDeveloper, apiKeyH.Renew)
 			apiKeys.DELETE("/:id", middleware.RequireDeveloper, apiKeyH.Revoke)
 		}
 

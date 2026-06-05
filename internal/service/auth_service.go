@@ -105,6 +105,29 @@ func (s *AuthService) GetMe(userID string) (*model.User, error) {
 	return s.userRepo.FindByID(userID)
 }
 
+type ChangePasswordRequest struct {
+	OldPassword string `json:"oldPassword" binding:"required"`
+	NewPassword string `json:"newPassword" binding:"required,min=6"`
+}
+
+func (s *AuthService) ChangePassword(userID string, req ChangePasswordRequest) error {
+	user, err := s.userRepo.FindByID(userID)
+	if err != nil {
+		return apperror.NotFoundError("用户")
+	}
+
+	if !crypto.CheckPassword(req.OldPassword, user.PasswordHash) {
+		return apperror.AuthError("原密码错误")
+	}
+
+	hash, err := crypto.HashPassword(req.NewPassword)
+	if err != nil {
+		return apperror.InternalError("密码加密失败")
+	}
+
+	return s.userRepo.UpdatePassword(userID, hash)
+}
+
 func userToResponse(u *model.User) map[string]interface{} {
 	return map[string]interface{}{
 		"id":       u.ID,

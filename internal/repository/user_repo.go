@@ -70,3 +70,20 @@ func (r *UserRepo) Delete(id string) error {
 	_, err := r.db.Exec("DELETE FROM users WHERE id = ?", id)
 	return err
 }
+
+func (r *UserRepo) UpdatePassword(id, hash string) error {
+	_, err := r.db.Exec("UPDATE users SET password_hash = ? WHERE id = ?", hash, id)
+	return err
+}
+
+func (r *UserRepo) CountByTenant(tenantID string) (int, error) {
+	var count int
+	err := r.db.Get(&count, "SELECT COUNT(*) FROM users WHERE tenant_id = ?", tenantID)
+	return count, err
+}
+
+func (r *UserRepo) CountActiveByTenant(tenantID string) (int, error) {
+	var count int
+	err := r.db.Get(&count, "SELECT COUNT(*) FROM users WHERE tenant_id = ? AND status = 'active'", tenantID)
+	return count, err
+}

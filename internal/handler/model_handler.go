@@ -43,3 +43,22 @@ func (h *ModelHandler) Get(c *gin.Context) {
 	}
 	response.Success(c, model)
 }
+
+func (h *ModelHandler) Update(c *gin.Context) {
+	var req service.UpdateModelRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, 400, "VALIDATION_ERROR", "请提供有效的模型配置")
+		return
+	}
+
+	model, err := h.svc.Update(c.Param("id"), req)
+	if err != nil {
+		if appErr, ok := err.(*apperror.AppError); ok {
+			response.Error(c, appErr.StatusCode, appErr.Code, appErr.Message)
+			return
+		}
+		response.Error(c, 500, "INTERNAL_ERROR", "更新模型配置失败")
+		return
+	}
+	response.Success(c, model)
+}

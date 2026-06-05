@@ -80,3 +80,19 @@ func (h *ApiKeyHandler) Revoke(c *gin.Context) {
 
 	response.Message(c, "API Key 已吊销")
 }
+
+func (h *ApiKeyHandler) Renew(c *gin.Context) {
+	tenantID, _ := middleware.GetTenantID(c)
+
+	key, err := h.svc.Renew(tenantID, c.Param("id"))
+	if err != nil {
+		if appErr, ok := err.(*apperror.AppError); ok {
+			response.Error(c, appErr.StatusCode, appErr.Code, appErr.Message)
+			return
+		}
+		response.Error(c, 500, "INTERNAL_ERROR", "续期 API Key 失败")
+		return
+	}
+
+	response.Success(c, key)
+}
