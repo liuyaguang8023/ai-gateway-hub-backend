@@ -31,6 +31,28 @@ func (h *ModelHandler) List(c *gin.Context) {
 	response.Success(c, models)
 }
 
+func (h *ModelHandler) Create(c *gin.Context) {
+	tenantID, _ := middleware.GetTenantID(c)
+
+	var req service.CreateModelRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, 400, "VALIDATION_ERROR", "请提供模型名称和 Provider")
+		return
+	}
+
+	model, err := h.svc.Create(tenantID, req)
+	if err != nil {
+		if appErr, ok := err.(*apperror.AppError); ok {
+			response.Error(c, appErr.StatusCode, appErr.Code, appErr.Message)
+			return
+		}
+		response.Error(c, 500, "INTERNAL_ERROR", "创建模型失败")
+		return
+	}
+
+	response.Created(c, model)
+}
+
 func (h *ModelHandler) Get(c *gin.Context) {
 	model, err := h.svc.Get(c.Param("id"))
 	if err != nil {

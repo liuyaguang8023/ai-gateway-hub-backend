@@ -30,7 +30,7 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 	// Initialize services
 	authSvc := service.NewAuthService(userRepo, cfg)
 	providerSvc := service.NewProviderService(providerRepo, cfg)
-	modelSvc := service.NewModelService(modelRepo)
+	modelSvc := service.NewModelService(modelRepo, providerRepo)
 	apiKeySvc := service.NewApiKeyService(apiKeyRepo, cfg)
 	costSvc := service.NewCostService(callLogRepo, budgetRepo)
 	auditSvc := service.NewAuditService(auditLogRepo)
@@ -102,6 +102,7 @@ func Setup(r *gin.Engine, cfg *config.Config) {
 		models := api.Group("/models")
 		{
 			models.GET("", modelH.List)
+			models.POST("", middleware.RequireManager, modelH.Create)
 			models.GET("/:id", modelH.Get)
 			models.PUT("/:id", middleware.RequireManager, modelH.Update)
 		}

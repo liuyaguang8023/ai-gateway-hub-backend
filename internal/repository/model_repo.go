@@ -2,7 +2,9 @@ package repository
 
 import (
 	"fmt"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
 
 	"github.com/ai-gateway-hub/backend/internal/model"
@@ -61,6 +63,23 @@ func (r *ModelRepo) CountByTenant(tenantID string) (int, error) {
 	var count int
 	err := r.db.Get(&count, "SELECT COUNT(*) FROM models m JOIN providers p ON m.provider_id = p.id WHERE p.tenant_id = ?", tenantID)
 	return count, err
+}
+
+// Create inserts a new model row.
+func (r *ModelRepo) Create(m *model.ModelDef) error {
+	if m.ID == "" { m.ID = uuid.New().String() }
+	now := time.Now().Format("2006-01-02 15:04:05")
+	m.CreatedAt = now
+	m.UpdatedAt = now
+	_, err := r.db.Exec(`
+		INSERT INTO models (id, provider_id, name, version, context_window, model_type,
+		pricing_input, pricing_output, status, today_calls, avg_latency_ms, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		m.ID, m.ProviderID, m.Name, m.Version, m.ContextWindow, m.ModelType,
+		m.PricingInput, m.PricingOutput, m.Status, m.TodayCalls, m.AvgLatencyMs,
+		m.CreatedAt, m.UpdatedAt,
+	)
+	return err
 }
 
 // Update updates model fields that are safe to change: status, context_window, model_type,
