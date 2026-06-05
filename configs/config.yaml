@@ -1,0 +1,33 @@
+server:
+  port: 8080
+  readTimeout: 30s
+  writeTimeout: 30s
+  corsAllowOrigin: "*"
+
+database:
+  driver: sqlite
+  dsn: ./data/gateway.db
+  maxConns: 25
+
+auth:
+  jwtSecret: "ai-gateway-hub-dev-secret-change-in-production"
+  jwtExpiration: 24h
+  bcryptCost: 12
+  encryptionKey: "dev-encryption-key-32bytes-xxx!"
+  apiKeyPrefix: "sk-agh"
+  defaultApiKeyExpiry: 8760h
+
+proxy:
+  defaultTimeout: 120s
+  maxRetries: 2
+  enableRateLimit: false
+  maxBodySize: 10485760
+
+metrics:
+  wsPushInterval: 1s
+  windowSize: 60
+
+rateLimit:
+  enabled: false
+  requestsPerMinute: 100
+  burstSize: 20
