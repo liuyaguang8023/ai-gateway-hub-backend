@@ -10,10 +10,10 @@ database:
   maxConns: 25
 
 auth:
-  jwtSecret: "ai-gateway-hub-dev-secret-change-in-production"
+  jwtSecret: "" # 必须通过环境变量 AGH_JWT_SECRET 提供
   jwtExpiration: 24h
   bcryptCost: 12
-  encryptionKey: "dev-encryption-key-32bytes-xxx!"
+  encryptionKey: "" # 必须通过环境变量 AGH_ENCRYPTION_KEY 提供
   apiKeyPrefix: "sk-agh"
   defaultApiKeyExpiry: 8760h
 

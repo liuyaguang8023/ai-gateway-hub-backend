@@ -29,8 +29,8 @@ func Seed(db *sqlx.DB) error {
 	// Tenant
 	db.Exec("INSERT INTO tenants (id, name, plan) VALUES (?, ?, ?)", tenantID, "AI Gateway Hub", "enterprise")
 
-	// Users (password: admin123)
-	adminHash, _ := crypto.HashPassword("admin123")
+	// Users (password: CHANGE_ME_DEMO_PASSWORD)
+	adminHash, _ := crypto.HashPassword("CHANGE_ME_DEMO_PASSWORD")
 	users := []struct {
 		ID, Email, Name, Role, Dept, Status string
 	}{
@@ -94,9 +94,9 @@ func Seed(db *sqlx.DB) error {
 	}
 
 	// API Keys
-	fullKey1 := "sk-proj-a8f3b2c1d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9d0e1f2g3h4i5j6k7l8m9"
-	fullKey2 := "sk-gpt4-d7e2f8g3h1i4j5k6l7m8n9o0p1q2r3s4t5u6v7w8x9y0z1a2b3c4d5e6f7g8h9i0j1k2l3m4n5"
-	fullKey3 := "sk-test-b2c7d8e9f0g1h2i3j4k5l6m7n8o9p0q1r2s3t4u5v6w7x8y9z0a1b2c3d4e5f6g7h8i9j0"
+	fullKey1 := "sk-demo-placeholder-0000000000000000000000000000000000000001"
+	fullKey2 := "sk-demo-placeholder-0000000000000000000000000000000000000002"
+	fullKey3 := "sk-demo-placeholder-0000000000000000000000000000000000000003"
 	apiKeys := []struct {
 		ID, UserID, Name, KeyHash, KeyPrefix, Scope, ModelID, Status string
 	}{

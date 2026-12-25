@@ -99,7 +99,7 @@ func Decrypt(ciphertext string, key string) (string, error) {
 
 // ExtractKeyPrefix extracts the first 15 chars of the key for display.
 func ExtractKeyPrefix(key string) string {
-	// For keys like "sk-proj-a8f3b2c1d4e5f6...", show "sk-proj-a8f3...k2m9"
+	// For keys like "sk-proj-EXAMPLE...", show "sk-proj-EXAM...k2m9"
 	parts := strings.SplitN(key, "-", 3)
 	if len(parts) >= 3 {
 		prefix := fmt.Sprintf("%s-%s-%s", parts[0], parts[1], parts[2][:4])

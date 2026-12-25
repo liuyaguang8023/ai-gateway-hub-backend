@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/spf13/viper"
@@ -68,10 +69,10 @@ func Load() (*Config, error) {
 	v.SetDefault("database.dsn", "./data/gateway.db")
 	v.SetDefault("database.maxConns", 25)
 
-	v.SetDefault("auth.jwtSecret", "ai-gateway-hub-dev-secret-change-in-production")
+	v.SetDefault("auth.jwtSecret", "")
 	v.SetDefault("auth.jwtExpiration", "24h")
 	v.SetDefault("auth.bcryptCost", 12)
-	v.SetDefault("auth.encryptionKey", "dev-encryption-key-32-bytes-xxx")
+	v.SetDefault("auth.encryptionKey", "")
 	v.SetDefault("auth.apiKeyPrefix", "sk-agh")
 	v.SetDefault("auth.defaultApiKeyExpiry", "8760h") // 1 year
 
@@ -101,6 +102,10 @@ func Load() (*Config, error) {
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
 		return nil, err
+	}
+
+	if cfg.Auth.JWTSecret == "" || cfg.Auth.EncryptionKey == "" {
+		return nil, fmt.Errorf("AGH_JWT_SECRET and AGH_ENCRYPTION_KEY environment variables are required")
 	}
 
 	return &cfg, nil
